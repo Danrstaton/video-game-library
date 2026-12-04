@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 
 const COVER_FLOW_LEFT_PAD = 20; // matches px-5 of the section header
 const COVER_FLOW_GAP = 8;
+// Visual spacing between stacked cards beyond the second neighbour.
+const STACK_STEP = 80;
 
 interface CoverFlowRowProps<T> {
   items: T[];
@@ -49,13 +51,23 @@ export function CoverFlowRow<T extends object>(props: CoverFlowRowProps<T>) {
       const rotateY = Math.max(-55, Math.min(55, -offset * 30));
       const scale = Math.max(0.76, 1 - abs * 0.1);
       const translateZ = -Math.min(140, abs * 45);
-      const pullStart = 1;
-      const pullAmount = Math.max(0, abs - pullStart) * 42;
-      const translateX = offset > 0 ? -Math.min(64, pullAmount) : Math.min(64, pullAmount);
+      // Pull cards toward the focused one so the row reads as a stack.
+      // Up to 2 cards out the pull matches the original phone-width look;
+      // past that, every further card closes to a fixed STACK_STEP so wide
+      // screens (unfolded iPhone Duo, landscape) show an evenly fanned
+      // shelf instead of the stack breaking apart into gaps.
+      const rawAbs = Math.abs(offset);
+      const step = el.offsetWidth + COVER_FLOW_GAP;
+      const pullAmount =
+        rawAbs <= 2
+          ? Math.max(0, rawAbs - 1) * 42
+          : 42 + (rawAbs - 2) * Math.max(0, step - STACK_STEP);
+      const translateX = offset > 0 ? -pullAmount : pullAmount;
       const opacity = Math.max(0.4, 1 - abs * 0.22);
       el.style.transform = `translate3d(${String(translateX)}px, 0, ${String(translateZ)}px) rotateY(${String(rotateY)}deg) scale(${String(scale)})`;
       el.style.opacity = String(opacity);
-      el.style.zIndex = abs < 1.2 ? '20' : '10';
+      // Nearer cards overlap farther ones.
+      el.style.zIndex = abs < 1.2 ? '20' : String(Math.max(1, 19 - Math.floor(rawAbs)));
     }
   };
 

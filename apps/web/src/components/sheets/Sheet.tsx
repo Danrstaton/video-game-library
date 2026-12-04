@@ -88,7 +88,7 @@ export function Sheet({ open, onClose, title, leftAction, rightAction, children 
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative mt-auto bg-ink-950 rounded-t-3xl border-t border-white/10 max-w-md mx-auto w-full flex flex-col outline-none"
+        className="relative mt-auto bg-ink-950 rounded-t-3xl border-t border-white/10 max-w-md wide:max-w-lg mx-auto w-full flex flex-col outline-none"
         style={{ height: '92vh' }}
       >
         <div className="flex justify-center pt-2 pb-1">

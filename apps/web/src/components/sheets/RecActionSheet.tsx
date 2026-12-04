@@ -30,7 +30,7 @@ export function RecActionSheet({ candidate, onClose, onSave, onDismiss }: RecAct
         onClick={onClose}
         role="presentation"
       />
-      <div className="relative mt-auto bg-ink-950 rounded-t-3xl border-t border-white/10 max-w-md mx-auto w-full pb-safe">
+      <div className="relative mt-auto bg-ink-950 rounded-t-3xl border-t border-white/10 max-w-md wide:max-w-lg mx-auto w-full pb-safe">
         <div className="flex justify-center pt-2 pb-1">
           <div className="w-9 h-1 rounded-full bg-white/15" />
         </div>

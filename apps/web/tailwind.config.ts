@@ -8,6 +8,14 @@ export default {
   content: ['./index.html', './src/**/*.{ts,tsx,js,jsx}'],
   theme: {
     extend: {
+      screens: {
+        // Large touch screens: the unfolded iPhone Duo inner display (~669pt
+        // wide portrait, ~951pt landscape) and iPads. Gated on a coarse
+        // pointer so desktop browsers keep the phone-width column (and its
+        // visual-regression baselines) while the Duo's 5.4" outer display
+        // (~466pt) and regular iPhones stay on the narrow layout.
+        wide: { raw: '(min-width: 600px) and (pointer: coarse)' },
+      },
       fontFamily: {
         serif: ['Lora', 'Georgia', 'serif'],
         sans: ['Inter', '-apple-system', 'system-ui', 'sans-serif'],

@@ -218,9 +218,9 @@ export function PlayedView({ games, onSelect }: PlayedViewProps) {
         />
       </div>
 
-      <div className="px-4 space-y-6 pb-32">
+      <div className="px-4 space-y-6 pb-32 wide:space-y-0 wide:columns-2 wide:gap-x-4">
         {groups.map((group) => (
-          <div key={group.key}>
+          <div key={group.key} className="wide:break-inside-avoid wide:mb-6">
             <div className="serif text-[22px] mb-2 px-1" style={{ color: groupColor(group.key) }}>
               {group.key}
             </div>

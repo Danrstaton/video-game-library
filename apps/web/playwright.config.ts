@@ -39,5 +39,29 @@ export default defineConfig({
       name: 'webkit-iphone',
       use: { ...devices['iPhone 14 Pro'] },
     },
+    // iPhone Duo. Apple's spec sheet gives panel pixels only (outer 5.4"
+    // 1398×2034, inner 7.6" 1878×2670); these are the CSS-point viewports
+    // Safari reports. Chromium + touch emulation so the `wide`
+    // (pointer: coarse) breakpoint applies the way it does on the device.
+    {
+      name: 'chromium-duo-outer',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 466, height: 678 },
+        deviceScaleFactor: 3,
+        isMobile: true,
+        hasTouch: true,
+      },
+    },
+    {
+      name: 'chromium-duo-inner',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 669, height: 951 },
+        deviceScaleFactor: 3,
+        isMobile: true,
+        hasTouch: true,
+      },
+    },
   ],
 });
