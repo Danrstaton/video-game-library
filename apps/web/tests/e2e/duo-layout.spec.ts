@@ -134,31 +134,108 @@ test.describe('spotlight on the unfolded inner display', () => {
     expect(await spotlightTitle(page)).toBe(before);
   });
 
-  test('a tapped Played row shows in the spotlight; Open details round-trips', async ({ page }) => {
+  test('a tapped shelf card or Played row shows in the spotlight, not a new screen', async ({
+    page,
+  }) => {
+    const card = page.locator('[data-flowkey="top50-Masterpiece"] .serif', {
+      hasText: /^God of War$/,
+    });
+    await card.click();
+    await expect.poll(() => spotlightTitle(page)).toBe('God of War');
+    // Still in the library (the detail screen has a Back button).
+    await expect(page.getByRole('button', { name: 'Back', exact: true })).toHaveCount(0);
+
     await page.getByRole('button', { name: /^Played/ }).click();
     const row = page.locator('button:has-text("Deathloop")').first();
     await row.click();
-    // Stays in the library: the spotlight shows the game, no detail screen.
     await expect.poll(() => spotlightTitle(page)).toBe('Deathloop');
     await expect(row).toHaveAttribute('aria-current', 'true');
-
-    await page.getByRole('button', { name: 'Open details' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Deathloop' })).toBeVisible();
-    await page.getByRole('button', { name: 'Back' }).click();
-    await expect.poll(() => spotlightTitle(page)).toBe('Deathloop');
+    await expect(page.getByRole('button', { name: 'Back', exact: true })).toHaveCount(0);
   });
 
-  test('hiding the spotlight is remembered; Rumored never shows it', async ({ page }) => {
+  test('editing in the panel updates the score live and saves', async ({ page }) => {
+    const panel = page.getByRole('complementary', { name: 'Spotlight' });
+    await expect.poll(() => spotlightTitle(page)).toBe('God of War: Ragnarok');
+    await panel.getByRole('button', { name: 'Edit', exact: true }).click();
+
+    const live = panel.getByLabel('Live score');
+    await expect(live).toHaveText('100');
+    await panel.locator('input[type=range]').first().fill('4');
+    await expect(live).toHaveText('94');
+
+    await panel.getByRole('button', { name: 'Save' }).click();
+    await expect(panel.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
+    await expect(panel.getByText('94', { exact: true }).first()).toBeVisible();
+  });
+
+  test('switching games with unsaved edits asks first', async ({ page }) => {
+    const panel = page.getByRole('complementary', { name: 'Spotlight' });
+    await panel.getByRole('button', { name: 'Edit', exact: true }).click();
+    await panel.locator('input[type=range]').first().fill('2');
+
+    // Shelf swipes don't move a panel that's mid-edit...
+    const amazing = page.locator('[data-flowkey="top50-Amazing"]');
+    await amazing.dispatchEvent('touchstart');
+    await amazing.evaluate((el) => {
+      el.style.scrollBehavior = 'auto';
+      el.scrollLeft = 176 * 2;
+    });
+    await page.waitForTimeout(400);
+    await expect(panel.getByText('Editing')).toBeVisible();
+
+    // ...and a tap on another game asks before discarding.
+    await page
+      .locator('[data-flowkey="top50-Masterpiece"] .serif', { hasText: /^God of War$/ })
+      .click();
+    await expect(panel.getByText(/Discard changes to/)).toBeVisible();
+    await panel.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(panel.getByLabel('Live score')).toHaveText('92');
+
+    await page
+      .locator('[data-flowkey="top50-Masterpiece"] .serif', { hasText: /^God of War$/ })
+      .click();
+    await panel.getByRole('button', { name: 'Discard' }).click();
+    await expect.poll(() => spotlightTitle(page)).toBe('God of War');
+    // The discarded edit never reached the library.
+    await expect(
+      page.locator('[data-flowkey="top50-Masterpiece"]').getByText('100').first(),
+    ).toBeVisible();
+  });
+
+  test('folding mid-edit carries the draft into the edit sheet', async ({ page }) => {
+    const panel = page.getByRole('complementary', { name: 'Spotlight' });
+    await panel.getByRole('button', { name: 'Edit', exact: true }).click();
+    await panel.locator('textarea').fill('Draft from the inner screen');
+
+    await page.setViewportSize(OUTER);
+    const sheet = page.getByRole('dialog');
+    await expect(sheet).toBeVisible();
+    await expect(sheet.locator('textarea')).toHaveValue('Draft from the inner screen');
+  });
+
+  test('hiding the spotlight is remembered', async ({ page }) => {
     await page.getByRole('button', { name: 'Hide spotlight' }).click();
     await page.reload();
     await page.waitForSelector('[data-flowkey="top50-Masterpiece"]');
     await expect(page.getByRole('complementary', { name: 'Spotlight' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Show spotlight' }).click();
     await expect(page.getByRole('complementary', { name: 'Spotlight' })).toBeVisible();
+  });
 
+  test('Rumored opens the panel only for a tapped game', async ({ page }) => {
+    const panel = page.getByRole('complementary', { name: 'Spotlight' });
     await page.getByRole('button', { name: /^Rumored/ }).click();
-    await expect(page.getByRole('complementary', { name: 'Spotlight' })).toHaveCount(0);
+    await expect(panel).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Show spotlight' })).toHaveCount(0);
+
+    const first = page.locator('[aria-current], [class*="text-[17px]"]').first();
+    const title = (await first.textContent()) ?? '';
+    await first.click();
+    await expect.poll(() => spotlightTitle(page)).toBe(title);
+    await expect(panel.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
+
+    await panel.getByRole('button', { name: 'Close spotlight' }).click();
+    await expect(panel).toHaveCount(0);
   });
 
   test('folding to the outer display hides the spotlight', async ({ page }) => {

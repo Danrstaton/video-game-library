@@ -14,9 +14,11 @@ interface Top50ViewProps {
   onSelect: (game: Game) => void;
   /** Unfolded Duo: the shelf the user swipes drives the spotlight. */
   onFocusChange?: ((game: Game) => void) | undefined;
+  /** Tapping a card glides it to the front (spotlight mode). */
+  focusOnTap?: boolean;
 }
 
-export function Top50View({ games, onSelect, onFocusChange }: Top50ViewProps) {
+export function Top50View({ games, onSelect, onFocusChange, focusOnTap = false }: Top50ViewProps) {
   const groups = useMemo(() => {
     const list = games
       .filter((g) => g.topListRank != null)
@@ -63,6 +65,7 @@ export function Top50View({ games, onSelect, onFocusChange }: Top50ViewProps) {
               />
             )}
             onFocusChange={onFocusChange}
+            focusOnTap={focusOnTap}
             flowKey={`top50-${group.key}`}
           />
         </div>

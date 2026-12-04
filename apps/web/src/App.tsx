@@ -7,6 +7,8 @@ import { ImportConfirmSheet } from './components/sheets/ImportConfirmSheet.js';
 import type { TopTab } from './components/navigation/TitleNav.js';
 import { useFoldScrollAnchor } from './hooks/useFoldScrollAnchor.js';
 import { useGames } from './hooks/useGames.js';
+import { useSpotlight } from './hooks/useSpotlight.js';
+import type { GameFormState } from './components/forms/gameFormState.js';
 import { useGistAutoSync } from './hooks/useGistAutoSync.js';
 import { useGistVault } from './hooks/useGistVault.js';
 import { usePodcastPlayer } from './hooks/usePodcastPlayer.js';
@@ -56,10 +58,6 @@ export function App() {
   const [tab, setTab] = useState<TopTab>('library');
   const [section, setSection] = useState<LibrarySection>('top50');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  // Unfolded-Duo spotlight pick. Lives here (not in LibraryScreen, which
-  // unmounts while a detail screen is open) so returning from a game keeps
-  // that game in the spotlight.
-  const [spotlightId, setSpotlightId] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [backupOpen, setBackupOpen] = useState(false);
@@ -83,6 +81,18 @@ export function App() {
     deleteGame(id);
     if (selectedId === id) setSelectedId(null);
   };
+
+  // Unfolded-Duo spotlight: selection + in-place editing. Folding mid-edit
+  // reopens the draft in the edit sheet on the outer display.
+  const [editInitialForm, setEditInitialForm] = useState<GameFormState | null>(null);
+  const spotlight = useSpotlight({
+    updateGame,
+    deleteGame: handleDeleteGame,
+    onFoldMidEdit: (edit) => {
+      setEditInitialForm(edit.form);
+      setEditId(edit.id);
+    },
+  });
 
   const savedScrollsRef = useRef<{ y: number; rows: Record<string, number> } | null>(null);
   const openDetail = (id: string): void => {
@@ -132,7 +142,7 @@ export function App() {
           <GameDetailScreen
             game={selected}
             onBack={() => {
-              setSpotlightId(selected.id);
+              spotlight.pick(selected.id);
               setSelectedId(null);
             }}
             onEdit={() => {
@@ -177,8 +187,8 @@ export function App() {
                 onTabChange={setTab}
                 addGame={addGame}
                 applyPatchToGame={applyPatchToGame}
-                spotlightId={spotlightId}
-                onSpotlightChange={setSpotlightId}
+                spotlight={spotlight}
+                onToggleCompletion={toggleCompletion}
               />
             )}
             {tab === 'news' && (
@@ -210,9 +220,11 @@ export function App() {
         game={editGame}
         onClose={() => {
           setEditId(null);
+          setEditInitialForm(null);
         }}
         onSave={updateGame}
         onDelete={handleDeleteGame}
+        initialForm={editInitialForm}
       />
       <BackupSheet
         open={backupOpen}

@@ -6,9 +6,11 @@ interface RumoredViewProps {
   games: Game[];
   onSelect: (game: Game) => void;
   onReorder: (id: string, delta: number) => void;
+  /** Game open in the unfolded-Duo spotlight, highlighted in the list. */
+  selectedId?: string | null;
 }
 
-export function RumoredView({ games, onSelect, onReorder }: RumoredViewProps) {
+export function RumoredView({ games, onSelect, onReorder, selectedId }: RumoredViewProps) {
   const list = useMemo(() => games.filter((g) => g.state === 'rumored'), [games]);
   return (
     <div className="px-4 pb-32">
@@ -16,7 +18,8 @@ export function RumoredView({ games, onSelect, onReorder }: RumoredViewProps) {
         {list.map((game, i) => (
           <div
             key={game.id}
-            className="w-full px-2 py-1.5 flex items-center gap-1 hover:bg-white/5 transition-colors"
+            aria-current={game.id === selectedId ? 'true' : undefined}
+            className={`w-full px-2 py-1.5 flex items-center gap-1 hover:bg-white/5 transition-colors ${game.id === selectedId ? 'bg-white/10' : ''}`}
           >
             <div className="flex flex-col">
               <button
