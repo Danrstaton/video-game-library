@@ -39,6 +39,8 @@ interface RecommendedViewProps {
   onSelect: (game: Game) => void;
   addGame: (game: Game) => void;
   applyPatchToGame: ApplyPatchFn;
+  /** Unfolded Duo: swiping "Saved for later" drives the spotlight. */
+  onFocusChange?: ((game: Game) => void) | undefined;
 }
 
 export function RecommendedView({
@@ -46,6 +48,7 @@ export function RecommendedView({
   onSelect,
   addGame,
   applyPatchToGame,
+  onFocusChange,
 }: RecommendedViewProps) {
   const savedList = useMemo(() => {
     const ls = games.filter((g) => g.state === 'recommended');
@@ -200,6 +203,7 @@ export function RecommendedView({
                 }}
               />
             )}
+            onFocusChange={onFocusChange}
             flowKey="recs-saved"
           />
         )}

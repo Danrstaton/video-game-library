@@ -1,8 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { MutableRefObject } from 'react';
+import { SPOTLIGHT_KEY } from '../../data/config.js';
+import { WIDE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery.js';
 import type { Game } from '../../types/index.js';
+import { buildNavOrder } from '../../utils/navOrder.js';
+import { reportError } from '../../utils/reportError.js';
 import { Icon } from '../common/Icon.js';
 import { SectionNav, type SectionId } from '../navigation/SectionNav.js';
+import { SpotlightPanel } from '../spotlight/SpotlightPanel.js';
 import { TitleNav, type TopTab } from '../navigation/TitleNav.js';
 import { PlayedView } from '../views/PlayedView.js';
 import { PlayingView } from '../views/PlayingView.js';
@@ -12,6 +17,33 @@ import { Top50View } from '../views/Top50View.js';
 import { UpcomingView } from '../views/UpcomingView.js';
 
 export type LibrarySection = SectionId;
+
+// Sections that get the spotlight panel on the unfolded Duo. Rumored is a
+// reorderable list of titles + notes: too little for a spotlight to show.
+const SPOTLIGHT_SECTIONS: ReadonlySet<SectionId> = new Set([
+  'top50',
+  'playing',
+  'upcoming',
+  'played',
+  'recommended',
+]);
+
+function loadSpotlightOpen(): boolean {
+  try {
+    return localStorage.getItem(SPOTLIGHT_KEY) !== 'closed';
+  } catch (e) {
+    reportError('spotlight.loadPref', e);
+    return true;
+  }
+}
+
+function saveSpotlightOpen(open: boolean): void {
+  try {
+    localStorage.setItem(SPOTLIGHT_KEY, open ? 'open' : 'closed');
+  } catch (e) {
+    reportError('spotlight.savePref', e);
+  }
+}
 export type LibraryTab = TopTab;
 
 export interface SavedScrolls {
@@ -39,6 +71,9 @@ interface LibraryScreenProps {
   onTabChange: (tab: LibraryTab) => void;
   addGame: (game: Game) => void;
   applyPatchToGame: (id: string, patch: Partial<Game>) => void;
+  /** Game shown in the unfolded-Duo spotlight; null = section's first game. */
+  spotlightId: string | null;
+  onSpotlightChange: (id: string | null) => void;
 }
 
 export function LibraryScreen({
@@ -55,8 +90,22 @@ export function LibraryScreen({
   onTabChange,
   addGame,
   applyPatchToGame,
+  spotlightId,
+  onSpotlightChange,
 }: LibraryScreenProps) {
   const [query, setQuery] = useState('');
+  const isWide = useMediaQuery(WIDE_QUERY);
+  const [spotlightOpen, setSpotlightOpen] = useState(loadSpotlightOpen);
+  const spotlightSection = isWide && SPOTLIGHT_SECTIONS.has(section);
+  const showSpotlight = spotlightSection && spotlightOpen;
+  const toggleSpotlight = (open: boolean): void => {
+    setSpotlightOpen(open);
+    saveSpotlightOpen(open);
+  };
+  const changeSection = (next: LibrarySection): void => {
+    onSpotlightChange(null);
+    setSection(next);
+  };
 
   useEffect(() => {
     if (!savedScrollsRef?.current) return;
@@ -94,9 +143,27 @@ export function LibraryScreen({
     return games.filter((g) => g.title.toLowerCase().includes(q));
   }, [games, query]);
 
+  // Spotlight falls back to the section's first game (e.g. #1 in Top 50)
+  // when nothing is picked yet or the pick was filtered out by search.
+  const spotlightGame = useMemo(() => {
+    if (!showSpotlight) return null;
+    const order = buildNavOrder(filtered, section);
+    const id = spotlightId && order.includes(spotlightId) ? spotlightId : order[0];
+    return filtered.find((g) => g.id === id) ?? null;
+  }, [showSpotlight, filtered, section, spotlightId]);
+
+  // With the spotlight open, shelves feed it as you swipe, and lists /
+  // grids put a tapped game in it rather than leaving the library.
+  const spotlightFocus = showSpotlight
+    ? (g: Game): void => {
+        onSpotlightChange(g.id);
+      }
+    : undefined;
+  const pickInList = spotlightFocus ?? onSelect;
+
   return (
-    <div className="screen-enter">
-      <div className="pt-safe">
+    <div className={`screen-enter ${showSpotlight ? 'flex items-start' : ''}`}>
+      <div className="pt-safe flex-1 min-w-0">
         <div className="px-4 pt-5 pb-1 flex items-end justify-between">
           <TitleNav active={tab} onChange={onTabChange} />
           <div className="flex items-center gap-1.5">
@@ -140,11 +207,22 @@ export function LibraryScreen({
           </div>
         </div>
 
-        <SectionNav active={section} onChange={setSection} counts={counts} />
+        <SectionNav active={section} onChange={changeSection} counts={counts} />
 
-        {section === 'top50' && <Top50View games={filtered} onSelect={onSelect} />}
-        {section === 'playing' && <PlayingView games={filtered} onSelect={onSelect} />}
-        {section === 'upcoming' && <UpcomingView games={filtered} onSelect={onSelect} />}
+        {section === 'top50' && (
+          <Top50View games={filtered} onSelect={onSelect} onFocusChange={spotlightFocus} />
+        )}
+        {section === 'playing' && (
+          <PlayingView
+            games={filtered}
+            onSelect={pickInList}
+            selectedId={spotlightGame?.id ?? null}
+            besideSpotlight={showSpotlight}
+          />
+        )}
+        {section === 'upcoming' && (
+          <UpcomingView games={filtered} onSelect={onSelect} onFocusChange={spotlightFocus} />
+        )}
         {section === 'rumored' && (
           <RumoredView games={filtered} onSelect={onSelect} onReorder={onReorderRumored} />
         )}
@@ -154,10 +232,40 @@ export function LibraryScreen({
             onSelect={onSelect}
             addGame={addGame}
             applyPatchToGame={applyPatchToGame}
+            onFocusChange={spotlightFocus}
           />
         )}
-        {section === 'played' && <PlayedView games={filtered} onSelect={onSelect} />}
+        {section === 'played' && (
+          <PlayedView
+            games={filtered}
+            onSelect={pickInList}
+            selectedId={spotlightGame?.id ?? null}
+            besideSpotlight={showSpotlight}
+          />
+        )}
       </div>
+
+      {showSpotlight && (
+        <SpotlightPanel
+          game={spotlightGame}
+          onOpen={onSelect}
+          onCollapse={() => {
+            toggleSpotlight(false);
+          }}
+        />
+      )}
+      {spotlightSection && !spotlightOpen && (
+        <button
+          type="button"
+          onClick={() => {
+            toggleSpotlight(true);
+          }}
+          className="fixed right-0 top-1/2 -translate-y-1/2 z-30 glass rounded-l-2xl pl-2 pr-1.5 py-3"
+          aria-label="Show spotlight"
+        >
+          <Icon name="chevron" className="w-4 h-4" style={{ transform: 'rotate(90deg)' }} />
+        </button>
+      )}
     </div>
   );
 }
