@@ -15,9 +15,11 @@ interface GameFormProps {
   form: GameFormState;
   setForm: Dispatch<SetStateAction<GameFormState>>;
   onDelete?: () => void;
+  /** Skip the cover banner (the unfolded-Duo spotlight shows its own header). */
+  hideHero?: boolean;
 }
 
-export function GameForm({ form, setForm, onDelete }: GameFormProps) {
+export function GameForm({ form, setForm, onDelete, hideHero = false }: GameFormProps) {
   const setField =
     <K extends keyof GameFormState>(k: K) =>
     (v: GameFormState[K]) => {
@@ -35,28 +37,30 @@ export function GameForm({ form, setForm, onDelete }: GameFormProps) {
 
   return (
     <div className="pb-8">
-      <div
-        className="relative h-36 grain"
-        style={
-          form.coverImage
-            ? { background: '#0a0a0c' }
-            : { background: gradientFor({ title: form.title || '?', platform: form.platform }) }
-        }
-      >
-        {form.coverImage && (
-          <img
-            src={form.coverImage}
-            alt=""
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-black/30 to-transparent" />
-        <div className="absolute inset-x-0 bottom-3 px-4">
-          <div className="serif text-[26px] leading-tight text-white">
-            {form.title || 'Untitled'}
+      {!hideHero && (
+        <div
+          className="relative h-36 grain"
+          style={
+            form.coverImage
+              ? { background: '#0a0a0c' }
+              : { background: gradientFor({ title: form.title || '?', platform: form.platform }) }
+          }
+        >
+          {form.coverImage && (
+            <img
+              src={form.coverImage}
+              alt=""
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-black/30 to-transparent" />
+          <div className="absolute inset-x-0 bottom-3 px-4">
+            <div className="serif text-[26px] leading-tight text-white">
+              {form.title || 'Untitled'}
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       <FormSection label="State">
         <StateSelector value={form.state} onChange={setField('state')} />

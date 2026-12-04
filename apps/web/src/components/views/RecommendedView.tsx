@@ -41,6 +41,8 @@ interface RecommendedViewProps {
   applyPatchToGame: ApplyPatchFn;
   /** Unfolded Duo: swiping "Saved for later" drives the spotlight. */
   onFocusChange?: ((game: Game) => void) | undefined;
+  /** Tapping a saved card glides it to the front (spotlight mode). */
+  focusOnTap?: boolean;
 }
 
 export function RecommendedView({
@@ -49,6 +51,7 @@ export function RecommendedView({
   addGame,
   applyPatchToGame,
   onFocusChange,
+  focusOnTap = false,
 }: RecommendedViewProps) {
   const savedList = useMemo(() => {
     const ls = games.filter((g) => g.state === 'recommended');
@@ -204,6 +207,7 @@ export function RecommendedView({
               />
             )}
             onFocusChange={onFocusChange}
+            focusOnTap={focusOnTap}
             flowKey="recs-saved"
           />
         )}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Game } from '../../types/index.js';
 import { ConfirmPanel } from '../common/ConfirmPanel.js';
 import { GameForm } from '../forms/GameForm.js';
-import { blankForm, formFromGame, formToGame } from '../forms/gameFormState.js';
+import { blankForm, formFromGame, formToGame, type GameFormState } from '../forms/gameFormState.js';
 import { Sheet } from './Sheet.js';
 
 interface EditGameSheetProps {
@@ -11,16 +11,25 @@ interface EditGameSheetProps {
   onClose: () => void;
   onSave: (game: Game) => void;
   onDelete: (id: string) => void;
+  /** Draft to resume (e.g. an edit started in the spotlight before folding). */
+  initialForm?: GameFormState | null;
 }
 
-export function EditGameSheet({ open, game, onClose, onSave, onDelete }: EditGameSheetProps) {
+export function EditGameSheet({
+  open,
+  game,
+  onClose,
+  onSave,
+  onDelete,
+  initialForm,
+}: EditGameSheetProps) {
   const [form, setForm] = useState(blankForm);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   useEffect(() => {
-    if (open && game) setForm(formFromGame(game));
+    if (open && game) setForm(initialForm ?? formFromGame(game));
     if (!open) setConfirmingDelete(false);
-  }, [open, game]);
+  }, [open, game, initialForm]);
 
   if (!game) return null;
 

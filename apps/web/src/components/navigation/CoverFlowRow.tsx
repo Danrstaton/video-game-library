@@ -14,6 +14,8 @@ interface CoverFlowRowProps<T> {
   flowKey?: string;
   /** Called with the front (focused) item when the user swipes the row. */
   onFocusChange?: ((item: T) => void) | undefined;
+  /** Glide a tapped card to the front (spotlight mode: tap = focus). */
+  focusOnTap?: boolean;
 }
 
 // How long after a touch / wheel / key on the row its scroll still counts as
@@ -187,6 +189,18 @@ export function CoverFlowRow<T extends object>(props: CoverFlowRowProps<T>) {
                 cardRefs.current[id] = el;
               }}
               className="shrink-0"
+              onClickCapture={
+                props.focusOnTap
+                  ? (e) => {
+                      const c = containerRef.current;
+                      if (!c) return;
+                      c.scrollTo({
+                        left: e.currentTarget.offsetLeft - c.offsetLeft - COVER_FLOW_LEFT_PAD,
+                        behavior: 'smooth',
+                      });
+                    }
+                  : undefined
+              }
               style={{
                 width: `${String(cardWidth)}px`,
                 scrollSnapAlign: 'start',

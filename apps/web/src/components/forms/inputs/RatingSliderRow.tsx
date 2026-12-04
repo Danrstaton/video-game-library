@@ -20,7 +20,7 @@ export function RatingSliderRow({ label, value, onChange, color }: RatingSliderR
         onChange={(e) => {
           onChange(parseInt(e.target.value, 10));
         }}
-        className="flex-1 accent-amber-300"
+        className="flex-1 min-w-0 accent-amber-300"
         style={{ accentColor: color }}
       />
       <div className="text-[13px] tabular-nums w-5 text-right text-zinc-200 font-medium">

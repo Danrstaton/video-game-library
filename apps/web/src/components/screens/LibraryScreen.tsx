@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { MutableRefObject } from 'react';
 import { SPOTLIGHT_KEY } from '../../data/config.js';
-import { WIDE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery.js';
-import type { Game } from '../../types/index.js';
+import type { SpotlightController } from '../../hooks/useSpotlight.js';
+import type { Completion, Game } from '../../types/index.js';
 import { buildNavOrder } from '../../utils/navOrder.js';
 import { reportError } from '../../utils/reportError.js';
 import { Icon } from '../common/Icon.js';
@@ -71,9 +71,9 @@ interface LibraryScreenProps {
   onTabChange: (tab: LibraryTab) => void;
   addGame: (game: Game) => void;
   applyPatchToGame: (id: string, patch: Partial<Game>) => void;
-  /** Game shown in the unfolded-Duo spotlight; null = section's first game. */
-  spotlightId: string | null;
-  onSpotlightChange: (id: string | null) => void;
+  /** Unfolded-Duo spotlight state (selection + in-place edit), from App. */
+  spotlight: SpotlightController;
+  onToggleCompletion: (id: string, key: keyof Completion) => void;
 }
 
 export function LibraryScreen({
@@ -90,20 +90,23 @@ export function LibraryScreen({
   onTabChange,
   addGame,
   applyPatchToGame,
-  spotlightId,
-  onSpotlightChange,
+  spotlight,
+  onToggleCompletion,
 }: LibraryScreenProps) {
   const [query, setQuery] = useState('');
-  const isWide = useMediaQuery(WIDE_QUERY);
+  const { isWide } = spotlight;
   const [spotlightOpen, setSpotlightOpen] = useState(loadSpotlightOpen);
   const spotlightSection = isWide && SPOTLIGHT_SECTIONS.has(section);
-  const showSpotlight = spotlightSection && spotlightOpen;
+  // Panel mode: on the unfolded Duo with the spotlight not hidden, taps put
+  // games in the panel instead of opening the full detail screen. Rumored
+  // joins in, but only shows the panel once a game is tapped.
+  const panelMode = isWide && spotlightOpen && (spotlightSection || section === 'rumored');
   const toggleSpotlight = (open: boolean): void => {
     setSpotlightOpen(open);
     saveSpotlightOpen(open);
   };
   const changeSection = (next: LibrarySection): void => {
-    onSpotlightChange(null);
+    spotlight.pick(null);
     setSection(next);
   };
 
@@ -143,23 +146,36 @@ export function LibraryScreen({
     return games.filter((g) => g.title.toLowerCase().includes(q));
   }, [games, query]);
 
-  // Spotlight falls back to the section's first game (e.g. #1 in Top 50)
-  // when nothing is picked yet or the pick was filtered out by search.
+  // Which game the panel shows: the one being edited; else the pick; else
+  // (shelf / list sections) the section's first game, e.g. #1 in Top 50.
+  // Rumored has no default, so its panel only opens on a tap.
+  const editing = isWide && spotlight.edit != null;
   const spotlightGame = useMemo(() => {
-    if (!showSpotlight) return null;
+    if (!isWide) return null;
+    if (spotlight.edit) return games.find((g) => g.id === spotlight.edit?.id) ?? null;
+    if (!panelMode) return null;
     const order = buildNavOrder(filtered, section);
-    const id = spotlightId && order.includes(spotlightId) ? spotlightId : order[0];
+    if (section === 'rumored') {
+      return spotlight.id && order.includes(spotlight.id)
+        ? (filtered.find((g) => g.id === spotlight.id) ?? null)
+        : null;
+    }
+    const id = spotlight.id && order.includes(spotlight.id) ? spotlight.id : order[0];
     return filtered.find((g) => g.id === id) ?? null;
-  }, [showSpotlight, filtered, section, spotlightId]);
+  }, [isWide, panelMode, games, filtered, section, spotlight.id, spotlight.edit]);
+  const showSpotlight = editing || (panelMode && (spotlightSection || spotlightGame != null));
+  const pendingGame = spotlight.pendingId
+    ? (games.find((g) => g.id === spotlight.pendingId) ?? null)
+    : null;
 
-  // With the spotlight open, shelves feed it as you swipe, and lists /
-  // grids put a tapped game in it rather than leaving the library.
-  const spotlightFocus = showSpotlight
+  // In panel mode, shelves feed the spotlight as you swipe, and a tap on any
+  // card or row shows that game in it instead of leaving the library.
+  const spotlightFocus = panelMode ? spotlight.focus : undefined;
+  const pick = panelMode
     ? (g: Game): void => {
-        onSpotlightChange(g.id);
+        spotlight.pick(g.id);
       }
-    : undefined;
-  const pickInList = spotlightFocus ?? onSelect;
+    : onSelect;
 
   return (
     <div className={`screen-enter ${showSpotlight ? 'flex items-start' : ''}`}>
@@ -210,35 +226,51 @@ export function LibraryScreen({
         <SectionNav active={section} onChange={changeSection} counts={counts} />
 
         {section === 'top50' && (
-          <Top50View games={filtered} onSelect={onSelect} onFocusChange={spotlightFocus} />
+          <Top50View
+            games={filtered}
+            onSelect={pick}
+            onFocusChange={spotlightFocus}
+            focusOnTap={panelMode}
+          />
         )}
         {section === 'playing' && (
           <PlayingView
             games={filtered}
-            onSelect={pickInList}
+            onSelect={pick}
             selectedId={spotlightGame?.id ?? null}
             besideSpotlight={showSpotlight}
           />
         )}
         {section === 'upcoming' && (
-          <UpcomingView games={filtered} onSelect={onSelect} onFocusChange={spotlightFocus} />
+          <UpcomingView
+            games={filtered}
+            onSelect={pick}
+            onFocusChange={spotlightFocus}
+            focusOnTap={panelMode}
+          />
         )}
         {section === 'rumored' && (
-          <RumoredView games={filtered} onSelect={onSelect} onReorder={onReorderRumored} />
+          <RumoredView
+            games={filtered}
+            onSelect={pick}
+            onReorder={onReorderRumored}
+            selectedId={showSpotlight ? (spotlightGame?.id ?? null) : null}
+          />
         )}
         {section === 'recommended' && (
           <RecommendedView
             games={filtered}
-            onSelect={onSelect}
+            onSelect={pick}
             addGame={addGame}
             applyPatchToGame={applyPatchToGame}
             onFocusChange={spotlightFocus}
+            focusOnTap={panelMode}
           />
         )}
         {section === 'played' && (
           <PlayedView
             games={filtered}
-            onSelect={pickInList}
+            onSelect={pick}
             selectedId={spotlightGame?.id ?? null}
             besideSpotlight={showSpotlight}
           />
@@ -248,13 +280,24 @@ export function LibraryScreen({
       {showSpotlight && (
         <SpotlightPanel
           game={spotlightGame}
-          onOpen={onSelect}
-          onCollapse={() => {
-            toggleSpotlight(false);
+          edit={spotlight.edit}
+          pendingSwitch={pendingGame}
+          closeLabel={section === 'rumored' ? 'Close spotlight' : 'Hide spotlight'}
+          onClose={() => {
+            if (section === 'rumored') spotlight.pick(null);
+            else toggleSpotlight(false);
           }}
+          onToggleCompletion={onToggleCompletion}
+          onStartEdit={spotlight.startEdit}
+          onEditChange={spotlight.editChange}
+          onSave={spotlight.save}
+          onCancelEdit={spotlight.cancelEdit}
+          onDelete={spotlight.remove}
+          onConfirmSwitch={spotlight.confirmSwitch}
+          onKeepEditing={spotlight.keepEditing}
         />
       )}
-      {spotlightSection && !spotlightOpen && (
+      {spotlightSection && !spotlightOpen && !editing && (
         <button
           type="button"
           onClick={() => {
