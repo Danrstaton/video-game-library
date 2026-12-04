@@ -17,10 +17,12 @@ const BUDGET_FILE = join(ROOT, 'apps/web/bundle-budget.json');
 const budget = JSON.parse(readFileSync(BUDGET_FILE, 'utf8'));
 
 // Rollup hashes look like `NewsScreen-CSp02m5f.js`. Strip the trailing
-// `-<hash>.js` to get the chunk name. `index` is the entry chunk.
+// `-<hash>.js` to get the chunk name. `index` is the entry chunk. The hash
+// is always 8 chars and may itself contain `-` or `_` (e.g.
+// `PodcastPlayer-D-CpiWkL.js`), so match exactly 8 rather than greedily.
 function chunkName(filename) {
   const stem = basename(filename, '.js');
-  const m = /^(.+)-[A-Za-z0-9_-]{6,}$/.exec(stem);
+  const m = /^(.+)-[A-Za-z0-9_-]{8}$/.exec(stem);
   return m ? m[1] : stem;
 }
 

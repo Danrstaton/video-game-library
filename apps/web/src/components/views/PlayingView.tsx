@@ -19,7 +19,7 @@ export function PlayingView({ games, onSelect }: PlayingViewProps) {
     );
   }
   return (
-    <div className="px-4 pb-32 grid grid-cols-2 gap-3">
+    <div className="px-4 pb-32 grid grid-cols-2 wide:grid-cols-3 gap-3">
       {list.map((g) => (
         <GameCard
           key={g.id}
