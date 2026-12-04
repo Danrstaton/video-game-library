@@ -112,9 +112,8 @@ test.describe('spotlight on the unfolded inner display', () => {
 
     const row = page.locator('[data-flowkey="top50-Amazing"]');
     const firstAmazing = await row.locator('h3, .serif').first().textContent();
-    // A touch marks the scroll as the user's; programmatic scrolls (like
-    // scroll restoration) must not move the spotlight.
-    await row.dispatchEvent('touchstart');
+    // A plain scroll, with no touch event first (iOS Safari can't be relied
+    // on for those), moves the spotlight.
     await row.evaluate((el) => {
       el.style.scrollBehavior = 'auto';
       el.scrollLeft = 176 * 2;
@@ -122,16 +121,46 @@ test.describe('spotlight on the unfolded inner display', () => {
     await expect.poll(() => spotlightTitle(page)).not.toBe('God of War: Ragnarok');
     expect(await spotlightTitle(page)).not.toBe(firstAmazing);
 
-    // Programmatic scroll with no touch: spotlight stays where it is.
+    // A scroll the app makes itself (restoring a row's position, which marks
+    // the row the way restoreShelfScroll does): spotlight stays where it is.
     // Read the baseline only once the swiped shelf has finished snapping,
     // or a late snap onto the next card looks like a spurious change.
     const before = await settledSpotlightTitle(page);
     await page.locator('[data-flowkey="top50-Masterpiece"]').evaluate((el) => {
       el.style.scrollBehavior = 'auto';
+      el.dataset.ignoreScrollUntil = String(performance.now() + 1000);
       el.scrollLeft = 176 * 4;
     });
     await page.waitForTimeout(300);
     expect(await spotlightTitle(page)).toBe(before);
+  });
+
+  test('a real touch swipe on a shelf moves the spotlight to its front card', async ({
+    page,
+  }) => {
+    await expect.poll(() => spotlightTitle(page)).toBe('God of War: Ragnarok');
+    const row = page.locator('[data-flowkey="top50-Amazing"]');
+    const box = await row.boundingBox();
+    if (!box) throw new Error('no shelf');
+    // Drive a finger drag through the browser's own touch pipeline (as on
+    // the phone), not synthetic DOM events.
+    const cdp = await page.context().newCDPSession(page);
+    const y = box.y + box.height / 2;
+    let x = box.x + 380;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let i = 0; i < 20; i++) {
+      x -= 15;
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+      await page.waitForTimeout(16);
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+
+    const front = await row.evaluate((el) => {
+      const i = Math.round(el.scrollLeft / 176);
+      return el.firstElementChild?.children[i]?.querySelector('.serif')?.textContent ?? null;
+    });
+    expect(front).not.toBeNull();
+    await expect.poll(() => settledSpotlightTitle(page)).toBe(front);
   });
 
   test('a tapped shelf card or Played row shows in the spotlight, not a new screen', async ({

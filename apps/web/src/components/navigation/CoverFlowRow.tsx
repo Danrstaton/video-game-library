@@ -18,10 +18,22 @@ interface CoverFlowRowProps<T> {
   focusOnTap?: boolean;
 }
 
-// How long after a touch / wheel / key on the row its scroll still counts as
-// the user's (covers momentum + snap). Programmatic scrolls, like restoring
-// positions after returning from a detail screen, fall outside it.
-const USER_SCROLL_WINDOW_MS = 3000;
+// Scrolls the app makes itself (restoring a row's position after a detail
+// screen, re-padding after a fold / unfold) mustn't move the spotlight. They
+// mark the row for a moment; any other scroll is the user's. (This used to
+// key off touchstart + a time window, which didn't hold up on iOS Safari.)
+const PROGRAMMATIC_SCROLL_MS = 1000;
+const IGNORE_UNTIL = 'ignoreScrollUntil';
+
+function ignoreScrollFor(el: HTMLElement, ms: number): void {
+  el.dataset[IGNORE_UNTIL] = String(performance.now() + ms);
+}
+
+/** Set a shelf's scroll position without it counting as a user swipe. */
+export function restoreShelfScroll(el: HTMLElement, left: number): void {
+  ignoreScrollFor(el, PROGRAMMATIC_SCROLL_MS);
+  el.scrollLeft = left;
+}
 
 // Cover-Flow style horizontal scroller. The card whose LEFT edge sits at
 // the row's left edge is the "focused" one (flat, full size). Cards to its
@@ -35,31 +47,26 @@ export function CoverFlowRow<T extends object>(props: CoverFlowRowProps<T>) {
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const onFocusChangeRef = useRef(props.onFocusChange);
   onFocusChangeRef.current = props.onFocusChange;
-  // -Infinity, not 0: performance.now() starts at page load, so 0 would
-  // count every scroll in the first few seconds as the user's.
-  const lastUserInputRef = useRef(-Infinity);
   const reportedIdRef = useRef<string | null>(null);
 
+  // The front card, from the scroll position alone: every card is the same
+  // width, so card i is in front at scrollLeft = i * (cardWidth + gap).
+  // (No offsetLeft: what it's measured from differs between browsers here.)
   const reportFocus = (): void => {
     const cb = onFocusChangeRef.current;
     const container = containerRef.current;
-    if (!cb || !container) return;
-    if (performance.now() - lastUserInputRef.current > USER_SCROLL_WINDOW_MS) return;
-    const focusX = container.scrollLeft + COVER_FLOW_LEFT_PAD;
-    let bestId: string | null = null;
-    let bestDist = Infinity;
-    for (const [id, el] of Object.entries(cardRefs.current)) {
-      if (!el) continue;
-      const dist = Math.abs(el.offsetLeft - focusX);
-      if (dist < bestDist) {
-        bestDist = dist;
-        bestId = id;
-      }
-    }
-    if (bestId == null || bestId === reportedIdRef.current) return;
-    reportedIdRef.current = bestId;
-    const item = items.find((it) => String(it[idKey] ?? '') === bestId);
-    if (item) cb(item);
+    if (!cb || !container || items.length === 0) return;
+    if (Number(container.dataset[IGNORE_UNTIL] ?? 0) > performance.now()) return;
+    const idx = Math.min(
+      items.length - 1,
+      Math.max(0, Math.round(container.scrollLeft / (cardWidth + COVER_FLOW_GAP))),
+    );
+    const item = items[idx];
+    if (!item) return;
+    const id = String(item[idKey] ?? '');
+    if (id === reportedIdRef.current) return;
+    reportedIdRef.current = id;
+    cb(item);
   };
 
   const updateTransforms = (): void => {
@@ -124,7 +131,12 @@ export function CoverFlowRow<T extends object>(props: CoverFlowRowProps<T>) {
     const container = containerRef.current;
     if (!container) return undefined;
     let rafId: number | null = null;
+    let settleTimer: ReturnType<typeof setTimeout> | null = null;
     const onScroll = (): void => {
+      // Also report once scrolling settles, in case frames were skipped
+      // during momentum scrolling.
+      if (settleTimer != null) clearTimeout(settleTimer);
+      settleTimer = setTimeout(reportFocus, 120);
       if (rafId != null) return;
       rafId = requestAnimationFrame(() => {
         updateTransforms();
@@ -133,12 +145,12 @@ export function CoverFlowRow<T extends object>(props: CoverFlowRowProps<T>) {
       });
     };
     const onUserInput = (): void => {
-      lastUserInputRef.current = performance.now();
-      // Re-report even if this row's front card hasn't changed: touching a
-      // row makes it the one the spotlight follows.
+      // Touching a row makes it the one the spotlight follows, even if its
+      // front card hasn't changed.
       reportedIdRef.current = null;
+      delete container.dataset[IGNORE_UNTIL];
     };
-    const inputEvents = ['touchstart', 'pointerdown', 'wheel', 'keydown'] as const;
+    const inputEvents = ['touchstart', 'pointerdown', 'wheel'] as const;
     for (const ev of inputEvents) {
       container.addEventListener(ev, onUserInput, { passive: true });
     }
@@ -149,11 +161,15 @@ export function CoverFlowRow<T extends object>(props: CoverFlowRowProps<T>) {
       updateTransforms();
     });
     const ro = new ResizeObserver(() => {
+      // A narrower row can clamp scrollLeft: not a swipe.
+      ignoreScrollFor(container, 300);
       setRightPadding();
       requestAnimationFrame(updateTransforms);
     });
     ro.observe(container);
     return () => {
+      if (rafId != null) cancelAnimationFrame(rafId);
+      if (settleTimer != null) clearTimeout(settleTimer);
       container.removeEventListener('scroll', onScroll);
       for (const ev of inputEvents) container.removeEventListener(ev, onUserInput);
       ro.disconnect();
