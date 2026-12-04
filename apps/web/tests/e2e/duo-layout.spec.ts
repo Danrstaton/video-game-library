@@ -135,9 +135,7 @@ test.describe('spotlight on the unfolded inner display', () => {
     expect(await spotlightTitle(page)).toBe(before);
   });
 
-  test('a real touch swipe on a shelf moves the spotlight to its front card', async ({
-    page,
-  }) => {
+  test('a real touch swipe on a shelf moves the spotlight to its front card', async ({ page }) => {
     await expect.poll(() => spotlightTitle(page)).toBe('God of War: Ragnarok');
     const row = page.locator('[data-flowkey="top50-Amazing"]');
     const box = await row.boundingBox();
