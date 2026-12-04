@@ -29,9 +29,14 @@ export function PlayingView({ games, onSelect, selectedId, besideSpotlight }: Pl
       {list.map((g) => (
         <div
           key={g.id}
-          className={
-            besideSpotlight && g.id === selectedId ? 'rounded-3xl ring-2 ring-gold/70' : ''
-          }
+          // flex: no inline-baseline gap under the card, so the outline
+          // hugs it. Same radius as GameCard (rounded-2xl), drawn just
+          // outside with a gap so the corners stay concentric.
+          className={`flex rounded-2xl ${
+            besideSpotlight && g.id === selectedId
+              ? 'ring-2 ring-gold/80 ring-offset-2 ring-offset-ink-950'
+              : ''
+          }`}
         >
           <GameCard
             game={g}

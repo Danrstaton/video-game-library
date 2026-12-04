@@ -7,6 +7,7 @@ import { buildNavOrder } from '../../utils/navOrder.js';
 import { reportError } from '../../utils/reportError.js';
 import { Icon } from '../common/Icon.js';
 import { SectionNav, type SectionId } from '../navigation/SectionNav.js';
+import { restoreShelfScroll } from '../navigation/CoverFlowRow.js';
 import { SpotlightPanel } from '../spotlight/SpotlightPanel.js';
 import { TitleNav, type TopTab } from '../navigation/TitleNav.js';
 import { PlayedView } from '../views/PlayedView.js';
@@ -121,7 +122,7 @@ export function LibraryScreen({
           const key = el.dataset.flowkey;
           if (!key) return;
           const x = s.rows[key];
-          if (x != null) el.scrollLeft = x;
+          if (x != null) restoreShelfScroll(el, x);
         });
         savedScrollsRef.current = null;
       });
