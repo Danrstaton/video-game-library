@@ -42,6 +42,18 @@ const visibleShelfCards = (page: Page, flowKey: string): Promise<number> =>
 const spotlightTitle = (page: Page): Promise<string | null> =>
   page.locator('aside[aria-label="Spotlight"] h2').textContent({ timeout: 2000 });
 
+// Spotlight title once it has stopped changing for 500ms.
+async function settledSpotlightTitle(page: Page): Promise<string | null> {
+  let prev = await spotlightTitle(page);
+  for (let i = 0; i < 20; i++) {
+    await page.waitForTimeout(500);
+    const cur = await spotlightTitle(page);
+    if (cur === prev) return cur;
+    prev = cur;
+  }
+  throw new Error('spotlight never settled');
+}
+
 test('outer display keeps the phone column; unfolding fills the inner display', async ({
   page,
 }) => {
@@ -111,7 +123,9 @@ test.describe('spotlight on the unfolded inner display', () => {
     expect(await spotlightTitle(page)).not.toBe(firstAmazing);
 
     // Programmatic scroll with no touch: spotlight stays where it is.
-    const before = await spotlightTitle(page);
+    // Read the baseline only once the swiped shelf has finished snapping,
+    // or a late snap onto the next card looks like a spurious change.
+    const before = await settledSpotlightTitle(page);
     await page.locator('[data-flowkey="top50-Masterpiece"]').evaluate((el) => {
       el.style.scrollBehavior = 'auto';
       el.scrollLeft = 176 * 4;
