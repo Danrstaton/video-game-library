@@ -7,9 +7,11 @@ import { CoverFlowRow } from '../navigation/CoverFlowRow.js';
 interface UpcomingViewProps {
   games: Game[];
   onSelect: (game: Game) => void;
+  /** Unfolded Duo: the shelf the user swipes drives the spotlight. */
+  onFocusChange?: ((game: Game) => void) | undefined;
 }
 
-export function UpcomingView({ games, onSelect }: UpcomingViewProps) {
+export function UpcomingView({ games, onSelect, onFocusChange }: UpcomingViewProps) {
   const groups = useMemo(() => {
     const list = games.filter((g) => g.state === 'upcoming');
     list.sort((a, b) => upcomingSortKey(a) - upcomingSortKey(b));
@@ -55,6 +57,7 @@ export function UpcomingView({ games, onSelect }: UpcomingViewProps) {
                 }}
               />
             )}
+            onFocusChange={onFocusChange}
             flowKey={`upcoming-${group.key}`}
           />
         </div>

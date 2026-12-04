@@ -27,16 +27,20 @@ test.beforeEach(async ({ page }, testInfo) => {
 const appWidth = (page: Page): Promise<number> =>
   page.evaluate(() => document.querySelector('#root > div')?.getBoundingClientRect().width ?? 0);
 
-// Cards whose left edge is on screen in a shelf row.
+// Cards whose left edge is inside the shelf row's visible box (the row
+// clips its overflow, so cards past its right edge aren't seen).
 const visibleShelfCards = (page: Page, flowKey: string): Promise<number> =>
   page.evaluate((key) => {
     const row = document.querySelector(`[data-flowkey="${key}"]`);
     if (!row) return 0;
     const inner = row.firstElementChild;
     if (!inner) return 0;
-    return [...inner.children].filter((c) => c.getBoundingClientRect().left < window.innerWidth)
-      .length;
+    const right = Math.min(row.getBoundingClientRect().right, window.innerWidth);
+    return [...inner.children].filter((c) => c.getBoundingClientRect().left < right).length;
   }, flowKey);
+
+const spotlightTitle = (page: Page): Promise<string | null> =>
+  page.locator('aside[aria-label="Spotlight"] h2').textContent({ timeout: 2000 });
 
 test('outer display keeps the phone column; unfolding fills the inner display', async ({
   page,
@@ -45,8 +49,13 @@ test('outer display keeps the phone column; unfolding fills the inner display', 
 
   await page.setViewportSize(INNER);
   await expect.poll(() => appWidth(page)).toBe(INNER.width);
-  // The shelf fans out across the extra width instead of stopping at 448pt.
+  // Shelves share the screen with the spotlight...
+  await expect(page.getByRole('complementary', { name: 'Spotlight' })).toBeVisible();
+  await expect.poll(() => visibleShelfCards(page, 'top50-Masterpiece')).toBeGreaterThanOrEqual(4);
+  // ...and fan out across the full width once it's hidden.
+  await page.getByRole('button', { name: 'Hide spotlight' }).click();
   await expect.poll(() => visibleShelfCards(page, 'top50-Masterpiece')).toBeGreaterThanOrEqual(6);
+  await page.getByRole('button', { name: 'Show spotlight' }).click();
 
   await page.setViewportSize(OUTER);
   await expect.poll(() => appWidth(page)).toBeLessThanOrEqual(448);
@@ -78,4 +87,69 @@ test('folding and unfolding keeps the reader in place', async ({ page }) => {
       .poll(async () => Math.abs(((await anchor.boundingBox())?.y ?? -999) - topBefore))
       .toBeLessThan(48);
   }
+});
+
+test.describe('spotlight on the unfolded inner display', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize(INNER);
+    await expect(page.getByRole('complementary', { name: 'Spotlight' })).toBeVisible();
+  });
+
+  test('starts on #1 and follows the shelf the user swipes', async ({ page }) => {
+    await expect.poll(() => spotlightTitle(page)).toBe('God of War: Ragnarok');
+
+    const row = page.locator('[data-flowkey="top50-Amazing"]');
+    const firstAmazing = await row.locator('h3, .serif').first().textContent();
+    // A touch marks the scroll as the user's; programmatic scrolls (like
+    // scroll restoration) must not move the spotlight.
+    await row.dispatchEvent('touchstart');
+    await row.evaluate((el) => {
+      el.style.scrollBehavior = 'auto';
+      el.scrollLeft = 176 * 2;
+    });
+    await expect.poll(() => spotlightTitle(page)).not.toBe('God of War: Ragnarok');
+    expect(await spotlightTitle(page)).not.toBe(firstAmazing);
+
+    // Programmatic scroll with no touch: spotlight stays where it is.
+    const before = await spotlightTitle(page);
+    await page.locator('[data-flowkey="top50-Masterpiece"]').evaluate((el) => {
+      el.style.scrollBehavior = 'auto';
+      el.scrollLeft = 176 * 4;
+    });
+    await page.waitForTimeout(300);
+    expect(await spotlightTitle(page)).toBe(before);
+  });
+
+  test('a tapped Played row shows in the spotlight; Open details round-trips', async ({ page }) => {
+    await page.getByRole('button', { name: /^Played/ }).click();
+    const row = page.locator('button:has-text("Deathloop")').first();
+    await row.click();
+    // Stays in the library: the spotlight shows the game, no detail screen.
+    await expect.poll(() => spotlightTitle(page)).toBe('Deathloop');
+    await expect(row).toHaveAttribute('aria-current', 'true');
+
+    await page.getByRole('button', { name: 'Open details' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Deathloop' })).toBeVisible();
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect.poll(() => spotlightTitle(page)).toBe('Deathloop');
+  });
+
+  test('hiding the spotlight is remembered; Rumored never shows it', async ({ page }) => {
+    await page.getByRole('button', { name: 'Hide spotlight' }).click();
+    await page.reload();
+    await page.waitForSelector('[data-flowkey="top50-Masterpiece"]');
+    await expect(page.getByRole('complementary', { name: 'Spotlight' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Show spotlight' }).click();
+    await expect(page.getByRole('complementary', { name: 'Spotlight' })).toBeVisible();
+
+    await page.getByRole('button', { name: /^Rumored/ }).click();
+    await expect(page.getByRole('complementary', { name: 'Spotlight' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Show spotlight' })).toHaveCount(0);
+  });
+
+  test('folding to the outer display hides the spotlight', async ({ page }) => {
+    await page.setViewportSize(OUTER);
+    await expect(page.getByRole('complementary', { name: 'Spotlight' })).toHaveCount(0);
+    await expect.poll(() => appWidth(page)).toBeLessThanOrEqual(448);
+  });
 });

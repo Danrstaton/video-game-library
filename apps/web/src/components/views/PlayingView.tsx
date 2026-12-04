@@ -6,9 +6,13 @@ import { EmptyState } from '../common/EmptyState.js';
 interface PlayingViewProps {
   games: Game[];
   onSelect: (game: Game) => void;
+  /** Game currently in the spotlight, outlined in the grid. */
+  selectedId?: string | null;
+  /** Sharing the screen with the spotlight: keep the phone's 2 columns. */
+  besideSpotlight?: boolean;
 }
 
-export function PlayingView({ games, onSelect }: PlayingViewProps) {
+export function PlayingView({ games, onSelect, selectedId, besideSpotlight }: PlayingViewProps) {
   const list = useMemo(() => games.filter((g) => g.state === 'playing'), [games]);
   if (list.length === 0) {
     return (
@@ -19,15 +23,23 @@ export function PlayingView({ games, onSelect }: PlayingViewProps) {
     );
   }
   return (
-    <div className="px-4 pb-32 grid grid-cols-2 wide:grid-cols-3 gap-3">
+    <div
+      className={`px-4 pb-32 grid gap-3 ${besideSpotlight ? 'grid-cols-2' : 'grid-cols-2 wide:grid-cols-3'}`}
+    >
       {list.map((g) => (
-        <GameCard
+        <div
           key={g.id}
-          game={g}
-          onClick={() => {
-            onSelect(g);
-          }}
-        />
+          className={
+            besideSpotlight && g.id === selectedId ? 'rounded-3xl ring-2 ring-gold/70' : ''
+          }
+        >
+          <GameCard
+            game={g}
+            onClick={() => {
+              onSelect(g);
+            }}
+          />
+        </div>
       ))}
     </div>
   );

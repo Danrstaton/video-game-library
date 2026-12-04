@@ -56,6 +56,10 @@ export function App() {
   const [tab, setTab] = useState<TopTab>('library');
   const [section, setSection] = useState<LibrarySection>('top50');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Unfolded-Duo spotlight pick. Lives here (not in LibraryScreen, which
+  // unmounts while a detail screen is open) so returning from a game keeps
+  // that game in the spotlight.
+  const [spotlightId, setSpotlightId] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [backupOpen, setBackupOpen] = useState(false);
@@ -128,6 +132,7 @@ export function App() {
           <GameDetailScreen
             game={selected}
             onBack={() => {
+              setSpotlightId(selected.id);
               setSelectedId(null);
             }}
             onEdit={() => {
@@ -172,6 +177,8 @@ export function App() {
                 onTabChange={setTab}
                 addGame={addGame}
                 applyPatchToGame={applyPatchToGame}
+                spotlightId={spotlightId}
+                onSpotlightChange={setSpotlightId}
               />
             )}
             {tab === 'news' && (

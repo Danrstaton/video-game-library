@@ -73,9 +73,13 @@ const RATING_BUCKET_ORDER = ['Masterpiece', 'Amazing', 'Great', 'Good', 'Mixed',
 interface PlayedViewProps {
   games: Game[];
   onSelect: (game: Game) => void;
+  /** Game currently in the spotlight, highlighted in the list. */
+  selectedId?: string | null;
+  /** Sharing the screen with the spotlight: one column instead of two. */
+  besideSpotlight?: boolean;
 }
 
-export function PlayedView({ games, onSelect }: PlayedViewProps) {
+export function PlayedView({ games, onSelect, selectedId, besideSpotlight }: PlayedViewProps) {
   const [sort, setSort] = useState<SortKey>('yearDesc');
   const [filter, setFilter] = useState<FilterKey>('all');
 
@@ -218,7 +222,9 @@ export function PlayedView({ games, onSelect }: PlayedViewProps) {
         />
       </div>
 
-      <div className="px-4 space-y-6 pb-32 wide:space-y-0 wide:columns-2 wide:gap-x-4">
+      <div
+        className={`px-4 space-y-6 pb-32 ${besideSpotlight ? '' : 'wide:space-y-0 wide:columns-2 wide:gap-x-4'}`}
+      >
         {groups.map((group) => (
           <div key={group.key} className="wide:break-inside-avoid wide:mb-6">
             <div className="serif text-[22px] mb-2 px-1" style={{ color: groupColor(group.key) }}>
@@ -236,7 +242,8 @@ export function PlayedView({ games, onSelect }: PlayedViewProps) {
                     onClick={() => {
                       onSelect(game);
                     }}
-                    className="w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-white/5 active:bg-white/10 transition-colors"
+                    aria-current={besideSpotlight && game.id === selectedId ? 'true' : undefined}
+                    className={`w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-white/5 active:bg-white/10 transition-colors ${besideSpotlight && game.id === selectedId ? 'bg-white/10' : ''}`}
                   >
                     <div className="w-4 shrink-0 flex justify-center">
                       {isTop50 &&

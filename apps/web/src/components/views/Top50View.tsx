@@ -12,9 +12,11 @@ const TIER_ORDER: TopTier[] = ['Masterpiece', 'Amazing', 'Great'];
 interface Top50ViewProps {
   games: Game[];
   onSelect: (game: Game) => void;
+  /** Unfolded Duo: the shelf the user swipes drives the spotlight. */
+  onFocusChange?: ((game: Game) => void) | undefined;
 }
 
-export function Top50View({ games, onSelect }: Top50ViewProps) {
+export function Top50View({ games, onSelect, onFocusChange }: Top50ViewProps) {
   const groups = useMemo(() => {
     const list = games
       .filter((g) => g.topListRank != null)
@@ -60,6 +62,7 @@ export function Top50View({ games, onSelect }: Top50ViewProps) {
                 }}
               />
             )}
+            onFocusChange={onFocusChange}
             flowKey={`top50-${group.key}`}
           />
         </div>

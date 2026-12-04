@@ -6,6 +6,7 @@ export const READ_KEY = 'vgl.readArticles.v1';
 export const DISMISSED_KEY = 'vgl.dismissedBanners.v1';
 export const RECS_KEY = 'vgl.recs.v1';
 export const NEWS_CACHE_KEY = 'vgl.news.v2';
+export const SPOTLIGHT_KEY = 'vgl.spotlight.v1';
 
 // External endpoints. WORKER_BASE is overridable via VITE_WORKER_URL at
 // build time so dev builds can hit the dev worker without code changes.

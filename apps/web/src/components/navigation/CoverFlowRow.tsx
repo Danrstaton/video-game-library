@@ -12,7 +12,14 @@ interface CoverFlowRowProps<T> {
   idKey?: keyof T & string;
   cardWidth?: number;
   flowKey?: string;
+  /** Called with the front (focused) item when the user swipes the row. */
+  onFocusChange?: ((item: T) => void) | undefined;
 }
+
+// How long after a touch / wheel / key on the row its scroll still counts as
+// the user's (covers momentum + snap). Programmatic scrolls, like restoring
+// positions after returning from a detail screen, fall outside it.
+const USER_SCROLL_WINDOW_MS = 3000;
 
 // Cover-Flow style horizontal scroller. The card whose LEFT edge sits at
 // the row's left edge is the "focused" one (flat, full size). Cards to its
@@ -24,6 +31,34 @@ export function CoverFlowRow<T extends object>(props: CoverFlowRowProps<T>) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const onFocusChangeRef = useRef(props.onFocusChange);
+  onFocusChangeRef.current = props.onFocusChange;
+  // -Infinity, not 0: performance.now() starts at page load, so 0 would
+  // count every scroll in the first few seconds as the user's.
+  const lastUserInputRef = useRef(-Infinity);
+  const reportedIdRef = useRef<string | null>(null);
+
+  const reportFocus = (): void => {
+    const cb = onFocusChangeRef.current;
+    const container = containerRef.current;
+    if (!cb || !container) return;
+    if (performance.now() - lastUserInputRef.current > USER_SCROLL_WINDOW_MS) return;
+    const focusX = container.scrollLeft + COVER_FLOW_LEFT_PAD;
+    let bestId: string | null = null;
+    let bestDist = Infinity;
+    for (const [id, el] of Object.entries(cardRefs.current)) {
+      if (!el) continue;
+      const dist = Math.abs(el.offsetLeft - focusX);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestId = id;
+      }
+    }
+    if (bestId == null || bestId === reportedIdRef.current) return;
+    reportedIdRef.current = bestId;
+    const item = items.find((it) => String(it[idKey] ?? '') === bestId);
+    if (item) cb(item);
+  };
 
   const updateTransforms = (): void => {
     const container = containerRef.current;
@@ -91,9 +126,20 @@ export function CoverFlowRow<T extends object>(props: CoverFlowRowProps<T>) {
       if (rafId != null) return;
       rafId = requestAnimationFrame(() => {
         updateTransforms();
+        reportFocus();
         rafId = null;
       });
     };
+    const onUserInput = (): void => {
+      lastUserInputRef.current = performance.now();
+      // Re-report even if this row's front card hasn't changed: touching a
+      // row makes it the one the spotlight follows.
+      reportedIdRef.current = null;
+    };
+    const inputEvents = ['touchstart', 'pointerdown', 'wheel', 'keydown'] as const;
+    for (const ev of inputEvents) {
+      container.addEventListener(ev, onUserInput, { passive: true });
+    }
     container.addEventListener('scroll', onScroll, { passive: true });
     setRightPadding();
     requestAnimationFrame(() => {
@@ -107,6 +153,7 @@ export function CoverFlowRow<T extends object>(props: CoverFlowRowProps<T>) {
     ro.observe(container);
     return () => {
       container.removeEventListener('scroll', onScroll);
+      for (const ev of inputEvents) container.removeEventListener(ev, onUserInput);
       ro.disconnect();
     };
   }, [items]);
