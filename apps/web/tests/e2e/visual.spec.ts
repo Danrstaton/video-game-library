@@ -33,10 +33,6 @@ test.beforeEach(async ({ page }) => {
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
-      // The worker is cross-origin to the preview server. WebKit enforces
-      // CORS on fulfilled responses (Chromium doesn't), so without this the
-      // app's fetch fails there and News shows "Couldn't load news".
-      headers: { 'access-control-allow-origin': '*' },
       body: JSON.stringify(newsFixture),
     });
   });
