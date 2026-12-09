@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rerankTop50 } from '../../src/services/libraryStorage.js';
+import { moveTop50Rank, rerankTop50 } from '../../src/services/libraryStorage.js';
 import type { Game } from '../../src/types/index.js';
 
 const ratedGame = (id: string, score: number, rank?: number): Game => ({
@@ -54,5 +54,65 @@ describe('rerankTop50', () => {
     expect(out.find((g) => g.id === 'keep1')?.topListRank).toBe(1);
     expect(out.find((g) => g.id === 'keep2')?.topListRank).toBe(2);
     expect(out.find((g) => g.id === 'drop')?.topListRank).toBeUndefined();
+  });
+});
+
+// What useGames.updateGame does when the user types a rank.
+const edit = (games: Game[], id: string, rank: number): Game[] => {
+  const before = games.find((g) => g.id === id)?.topListRank ?? null;
+  const prev = games.find((g) => g.id === id);
+  if (!prev) throw new Error(id);
+  const moved = { ...prev, topListRank: rank };
+  return rerankTop50(
+    moveTop50Rank(
+      games.map((g) => (g.id === id ? moved : g)),
+      moved,
+      before,
+    ),
+  );
+};
+const order = (games: Game[]): string[] =>
+  games
+    .filter((g) => g.topListRank != null)
+    .sort((a, b) => (a.topListRank ?? 0) - (b.topListRank ?? 0))
+    .map((g) => g.id);
+
+describe('typing a Top 50 rank', () => {
+  const tied = [
+    ratedGame('a', 100, 1),
+    ratedGame('b', 100, 2),
+    ratedGame('c', 100, 3),
+    ratedGame('d', 95, 4),
+  ];
+
+  it('swaps #1 and #2 when #2 is set to 1', () => {
+    expect(order(edit(tied, 'b', 1))).toEqual(['b', 'a', 'c', 'd']);
+  });
+
+  it('swaps #1 and #2 when #1 is set to 2', () => {
+    expect(order(edit(tied, 'a', 2))).toEqual(['b', 'a', 'c', 'd']);
+  });
+
+  it('moves a game down past several tied games', () => {
+    expect(order(edit(tied, 'a', 3))).toEqual(['b', 'c', 'a', 'd']);
+  });
+
+  it('moves a game up past several tied games', () => {
+    expect(order(edit(tied, 'c', 1))).toEqual(['c', 'a', 'b', 'd']);
+  });
+
+  it('keeps ranks sequential with no duplicates', () => {
+    const ranks = edit(tied, 'c', 1).map((g) => g.topListRank);
+    expect(ranks.sort()).toEqual([1, 2, 3, 4]);
+  });
+
+  it("can't put a lower score above a higher one: score orders first", () => {
+    expect(order(edit(tied, 'd', 1))).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('a game joining the list at a rank takes that place among ties', () => {
+    const joining = ratedGame('e', 100, 2);
+    const out = rerankTop50(moveTop50Rank([...tied, joining], joining, null));
+    expect(order(out)).toEqual(['a', 'e', 'b', 'c', 'd']);
   });
 });

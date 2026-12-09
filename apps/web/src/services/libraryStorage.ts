@@ -33,6 +33,30 @@ export function saveGames(games: Game[]): void {
   }
 }
 
+// The user typed a Top 50 rank for one game (edit or add): move it there,
+// shifting the games in between up or down one place, as dragging it in a
+// list would. Without this, two games end up sharing the typed rank and the
+// tie goes to the one that already held it, so the edit appears ignored
+// (e.g. changing #2 to 1 when both score 100). Score still orders the list
+// first; ranks only decide the order among equal scores.
+export function moveTop50Rank(games: Game[], moved: Game, previousRank: number | null): Game[] {
+  const to = moved.topListRank;
+  if (to == null || to === previousRank) return games;
+  return games.map((g) => {
+    if (g.id === moved.id || g.topListRank == null) return g;
+    const r = g.topListRank;
+    if (previousRank == null || to < previousRank) {
+      // Moving up (or joining the list): make room at `to`.
+      if (r >= to && (previousRank == null || r < previousRank))
+        return { ...g, topListRank: r + 1 };
+    } else if (r > previousRank && r <= to) {
+      // Moving down: everything it passes steps up one.
+      return { ...g, topListRank: r - 1 };
+    }
+    return g;
+  });
+}
+
 // Re-rank the Top 50 after any change that could affect ordering.
 // Games whose score drops below the floor lose their topListRank; the rest
 // get sequential ranks 1, 2, 3, … sorted by score (ties broken by existing rank).

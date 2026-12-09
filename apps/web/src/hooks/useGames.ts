@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { loadGames, loadSeedGames, rerankTop50, saveGames } from '../services/libraryStorage.js';
+import {
+  loadGames,
+  loadSeedGames,
+  moveTop50Rank,
+  rerankTop50,
+  saveGames,
+} from '../services/libraryStorage.js';
 import type { Completion, Game } from '../types/index.js';
 
 export interface UseGamesResult {
@@ -48,11 +54,15 @@ export function useGames(): UseGamesResult {
   }, []);
 
   const addGame = useCallback((g: Game): void => {
-    setGamesState((prev) => rerankTop50([...prev, g]));
+    setGamesState((prev) => rerankTop50(moveTop50Rank([...prev, g], g, null)));
   }, []);
 
   const updateGame = useCallback((g: Game): void => {
-    setGamesState((prev) => rerankTop50(prev.map((x) => (x.id === g.id ? g : x))));
+    setGamesState((prev) => {
+      const before = prev.find((x) => x.id === g.id)?.topListRank ?? null;
+      const next = prev.map((x) => (x.id === g.id ? g : x));
+      return rerankTop50(moveTop50Rank(next, g, before));
+    });
   }, []);
 
   const applyPatchToGame = useCallback((id: string, patch: Partial<Game>): void => {
