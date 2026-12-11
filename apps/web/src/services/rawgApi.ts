@@ -47,13 +47,43 @@ interface RawgDetail extends RawgSearchHit {
 
 // Free-text search returning up to `pageSize` candidates (vs searchRawg
 // which picks one best match). Used by the Add Game flow.
-export async function searchRawgList(query: string, pageSize = 6): Promise<RawgSearchHit[]> {
+export const RAWG_SEARCH_PAGE_SIZE = 20;
+
+export async function searchRawgList(
+  query: string,
+  pageSize = RAWG_SEARCH_PAGE_SIZE,
+): Promise<RawgSearchHit[]> {
   const q = encodeURIComponent(query);
   const url = `${RAWG_PROXY_BASE}/games?search=${q}&page_size=${String(pageSize)}`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`RAWG ${String(res.status)}`);
   const data = (await res.json()) as RawgSearchResponse;
-  return data.results ?? [];
+  return orderSearchHits(data.results ?? []);
+}
+
+// "God of War", "God of War (2018)" and "GOD OF WAR" are the same title.
+const titleKey = (name: string): string =>
+  name
+    .toLowerCase()
+    .replace(/\(\d{4}\)\s*$/, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+// Keeps RAWG's relevance order, except games sharing a title (remakes,
+// reboots: God of War 2018 vs 2005) are listed together, newest first.
+// No release date usually means not out yet, so those count as newest.
+export function orderSearchHits(hits: RawgSearchHit[]): RawgSearchHit[] {
+  const groups = new Map<string, RawgSearchHit[]>();
+  for (const hit of hits) {
+    const key = titleKey(hit.name);
+    const group = groups.get(key);
+    if (group) group.push(hit);
+    else groups.set(key, [hit]);
+  }
+  const newestFirst = (a: RawgSearchHit, b: RawgSearchHit): number =>
+    (yearOf(b.released) ?? Infinity) - (yearOf(a.released) ?? Infinity) ||
+    (b.released ?? '').localeCompare(a.released ?? '');
+  return [...groups.values()].flatMap((group) => [...group].sort(newestFirst));
 }
 
 export async function searchRawg(

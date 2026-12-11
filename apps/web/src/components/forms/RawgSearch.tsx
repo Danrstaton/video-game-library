@@ -23,17 +23,23 @@ export function RawgSearch({ onPick, onSkip }: RawgSearchProps) {
       return;
     }
     setLoading(true);
+    // A slower, older search mustn't overwrite the results for what's
+    // typed now.
+    let stale = false;
     debounceRef.current = setTimeout(() => {
-      searchRawgList(q, 6)
-        .then(setResults)
+      searchRawgList(q)
+        .then((hits) => {
+          if (!stale) setResults(hits);
+        })
         .catch(() => {
-          setResults([]);
+          if (!stale) setResults([]);
         })
         .finally(() => {
-          setLoading(false);
+          if (!stale) setLoading(false);
         });
     }, 400);
     return () => {
+      stale = true;
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, [q]);
