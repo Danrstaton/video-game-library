@@ -9,6 +9,11 @@ export default {
   theme: {
     extend: {
       screens: {
+        // Any touchscreen: the app fills the screen edge to edge rather than
+        // sitting in the 448pt phone column (the folded Duo's outer display
+        // is 466pt, which left a 9pt strip each side and cut shelves short).
+        // Listed before `wide` so wide: classes win where both match.
+        touch: { raw: '(pointer: coarse)' },
         // Large touch screens: the unfolded iPhone Duo inner display (~669pt
         // wide portrait, ~951pt landscape) and iPads. Gated on a coarse
         // pointer so desktop browsers keep the phone-width column (and its
