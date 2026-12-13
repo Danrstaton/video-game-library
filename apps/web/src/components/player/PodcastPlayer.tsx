@@ -180,7 +180,7 @@ export function PodcastPlayer({
           />
           <div
             ref={sheetRef}
-            className="fixed bottom-0 inset-x-0 z-50 max-w-md mx-auto bg-ink-950 rounded-t-3xl border-t border-white/10 flex flex-col"
+            className="fixed bottom-0 inset-x-0 z-50 max-w-md touch:max-w-none mx-auto px-safe bg-ink-950 rounded-t-3xl border-t border-white/10 flex flex-col"
             style={{ maxHeight: '92vh' }}
           >
             <button

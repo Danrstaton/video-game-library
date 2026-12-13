@@ -54,10 +54,19 @@ async function settledSpotlightTitle(page: Page): Promise<string | null> {
   throw new Error('spotlight never settled');
 }
 
-test('outer display keeps the phone column; unfolding fills the inner display', async ({
+// Right edge of a shelf row, in viewport px.
+const shelfRight = (page: Page, flowKey: string): Promise<number> =>
+  page.evaluate(
+    (key) => document.querySelector(`[data-flowkey="${key}"]`)?.getBoundingClientRect().right ?? 0,
+    flowKey,
+  );
+
+test('outer display runs shelves to the screen edge; unfolding fills the inner display', async ({
   page,
 }) => {
-  expect(await appWidth(page)).toBeLessThanOrEqual(448);
+  // Edge to edge on the 466pt outer display, not the 448pt phone column.
+  expect(await appWidth(page)).toBe(OUTER.width);
+  expect(await shelfRight(page, 'top50-Masterpiece')).toBe(OUTER.width);
 
   await page.setViewportSize(INNER);
   await expect.poll(() => appWidth(page)).toBe(INNER.width);
@@ -70,7 +79,7 @@ test('outer display keeps the phone column; unfolding fills the inner display', 
   await page.getByRole('button', { name: 'Show spotlight' }).click();
 
   await page.setViewportSize(OUTER);
-  await expect.poll(() => appWidth(page)).toBeLessThanOrEqual(448);
+  await expect.poll(() => appWidth(page)).toBe(OUTER.width);
 });
 
 test('folding and unfolding keeps the reader in place', async ({ page }) => {
@@ -268,6 +277,6 @@ test.describe('spotlight on the unfolded inner display', () => {
   test('folding to the outer display hides the spotlight', async ({ page }) => {
     await page.setViewportSize(OUTER);
     await expect(page.getByRole('complementary', { name: 'Spotlight' })).toHaveCount(0);
-    await expect.poll(() => appWidth(page)).toBeLessThanOrEqual(448);
+    await expect.poll(() => appWidth(page)).toBe(OUTER.width);
   });
 });
