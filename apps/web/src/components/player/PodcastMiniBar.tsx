@@ -28,7 +28,7 @@ export function PodcastMiniBar({
 }: PodcastMiniBarProps) {
   return (
     <div className="fixed bottom-0 inset-x-0 z-40 pointer-events-none">
-      <div className="max-w-md touch:max-w-none mx-auto pb-safe">
+      <div className="max-w-md touch:max-w-none mx-auto pb-safe px-safe">
         <div
           className="mx-3 mb-3 glass rounded-2xl flex items-center gap-3 p-2 pointer-events-auto cursor-pointer"
           onClick={onExpand}

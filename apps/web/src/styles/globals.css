@@ -53,6 +53,12 @@ body {
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
 }
+/* Sides: zero in portrait; in landscape this keeps content clear of the
+   camera / rounded corners, now that touchscreens use the full width. */
+.px-safe {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
 
 /* Subtle grain for editorial feel */
 .grain::after {
