@@ -1,6 +1,22 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { execSync } from 'node:child_process';
+
+// Which build is running, shown in the Backup sheet so a stale Home Screen
+// copy is easy to spot. CI sets GITHUB_SHA; local builds ask git.
+function buildVersion(): string {
+  let sha = process.env.GITHUB_SHA ?? '';
+  if (!sha) {
+    try {
+      sha = execSync('git rev-parse HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString();
+    } catch {
+      sha = 'dev';
+    }
+  }
+  const date = new Date().toISOString().slice(0, 10);
+  return `${sha.trim().slice(0, 7)} · ${date}`;
+}
 
 // Strict CSP for production builds only. Vite's dev server needs inline
 // scripts + eval + ws for HMR, none of which we want shipped to prod.
@@ -82,6 +98,9 @@ export default defineConfig({
   // Base path stays root-relative so the app works at both
   // https://danrstaton.github.io/video-game-library/ and a custom domain.
   base: './',
+  define: {
+    'import.meta.env.VITE_APP_VERSION': JSON.stringify(buildVersion()),
+  },
   server: {
     port: 5173,
   },

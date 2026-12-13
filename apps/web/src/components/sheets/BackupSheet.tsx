@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { APP_VERSION } from '../../data/version.js';
 import type { UseGistVaultResult } from '../../hooks/useGistVault.js';
 import { createGist, fetchGistLibrary, updateGist } from '../../services/gistApi.js';
 import type { Game } from '../../types/index.js';
@@ -315,6 +316,9 @@ export function BackupSheet({
             </div>
           </div>
         </button>
+      </div>
+      <div className="text-center text-[11px] text-zinc-600 tabular-nums pt-2 pb-4">
+        Version {APP_VERSION}
       </div>
     </Sheet>
   );
