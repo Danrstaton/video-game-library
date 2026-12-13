@@ -4,6 +4,7 @@ import { AddGameSheet } from './components/sheets/AddGameSheet.js';
 import { BackupSheet } from './components/sheets/BackupSheet.js';
 import { EditGameSheet } from './components/sheets/EditGameSheet.js';
 import { ImportConfirmSheet } from './components/sheets/ImportConfirmSheet.js';
+import { UpdateBanner } from './components/common/UpdateBanner.js';
 import type { TopTab } from './components/navigation/TitleNav.js';
 import { useFoldScrollAnchor } from './hooks/useFoldScrollAnchor.js';
 import { useGames } from './hooks/useGames.js';
@@ -247,6 +248,8 @@ export function App() {
         onConfirm={applyImport}
         onClose={dismissImportConfirm}
       />
+
+      <UpdateBanner aboveMiniPlayer={player.playing != null && player.mode === 'mini'} />
 
       {player.playing && (
         <Suspense fallback={null}>
