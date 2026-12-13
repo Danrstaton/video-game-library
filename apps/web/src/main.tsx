@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.js';
 import { ErrorBoundary } from './components/common/ErrorBoundary.js';
+import { registerServiceWorker } from './services/appUpdate.js';
 import './styles/fonts.css';
 import './styles/tailwind.css';
 import './styles/globals.css';
@@ -17,10 +18,4 @@ createRoot(container).render(
   </StrictMode>,
 );
 
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch((err: unknown) => {
-      console.warn('SW registration failed:', err);
-    });
-  });
-}
+registerServiceWorker();
