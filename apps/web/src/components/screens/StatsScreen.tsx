@@ -23,7 +23,7 @@ export function StatsScreen({ games, tab, onTabChange }: StatsScreenProps) {
   // looked like a load failure on a fresh install.
   if (stats.totalPlayed === 0) {
     return (
-      <div className="screen-enter pt-safe pb-32">
+      <div className="screen-enter pt-safe px-safe pb-32">
         <div className="px-4 pt-5 pb-1">
           <TitleNav active={tab} onChange={onTabChange} />
         </div>
@@ -35,7 +35,7 @@ export function StatsScreen({ games, tab, onTabChange }: StatsScreenProps) {
   }
 
   return (
-    <div className="screen-enter pt-safe pb-32">
+    <div className="screen-enter pt-safe px-safe pb-32">
       <div className="px-4 pt-5 pb-1">
         <TitleNav active={tab} onChange={onTabChange} />
       </div>

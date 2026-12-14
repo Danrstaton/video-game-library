@@ -181,50 +181,54 @@ export function LibraryScreen({
   return (
     <div className={`screen-enter ${showSpotlight ? 'flex items-start' : ''}`}>
       <div className="pt-safe flex-1 min-w-0">
-        <div className="px-4 pt-5 pb-1 flex items-end justify-between">
-          <TitleNav active={tab} onChange={onTabChange} />
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={onOpenBackup}
-              className="glass-light rounded-full p-2"
-              aria-label="Backup & data"
-            >
-              <Icon name="settings" className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={onAdd}
-              className="glass-light rounded-full p-2"
-              aria-label="Add game"
-            >
-              <Icon name="plus" className="w-4 h-4" />
-            </button>
+        {/* Top chrome stays clear of a side status column (folded Duo);
+            the shelves below run to the screen edge. */}
+        <div className="px-safe">
+          <div className="px-4 pt-5 pb-1 flex items-end justify-between">
+            <TitleNav active={tab} onChange={onTabChange} />
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={onOpenBackup}
+                className="glass-light rounded-full p-2"
+                aria-label="Backup & data"
+              >
+                <Icon name="settings" className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={onAdd}
+                className="glass-light rounded-full p-2"
+                aria-label="Add game"
+              >
+                <Icon name="plus" className="w-4 h-4" />
+              </button>
+            </div>
           </div>
+
+          {enrichStatus?.active && (
+            <div className="px-4 mt-1 text-[11px] text-zinc-500 flex items-center gap-1.5">
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-gold animate-pulse" />
+              Fetching covers · {enrichStatus.done} of {enrichStatus.total}
+            </div>
+          )}
+
+          <div className="px-4 pt-4">
+            <div className="glass-light rounded-2xl flex items-center gap-2 px-3.5 py-2.5">
+              <Icon name="search" className="w-4 h-4 text-zinc-400" />
+              <input
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                }}
+                placeholder="Search your library"
+                className="bg-transparent flex-1 outline-none text-[15px] placeholder-zinc-500"
+              />
+            </div>
+          </div>
+
+          <SectionNav active={section} onChange={changeSection} counts={counts} />
         </div>
-
-        {enrichStatus?.active && (
-          <div className="px-4 mt-1 text-[11px] text-zinc-500 flex items-center gap-1.5">
-            <span className="inline-block w-1.5 h-1.5 rounded-full bg-gold animate-pulse" />
-            Fetching covers · {enrichStatus.done} of {enrichStatus.total}
-          </div>
-        )}
-
-        <div className="px-4 pt-4">
-          <div className="glass-light rounded-2xl flex items-center gap-2 px-3.5 py-2.5">
-            <Icon name="search" className="w-4 h-4 text-zinc-400" />
-            <input
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-              }}
-              placeholder="Search your library"
-              className="bg-transparent flex-1 outline-none text-[15px] placeholder-zinc-500"
-            />
-          </div>
-        </div>
-
-        <SectionNav active={section} onChange={changeSection} counts={counts} />
 
         {section === 'top50' && (
           <Top50View

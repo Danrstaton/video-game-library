@@ -137,7 +137,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-ink-950 text-zinc-100 max-w-md touch:max-w-none mx-auto relative px-safe">
+    <div className="min-h-screen bg-ink-950 text-zinc-100 max-w-md touch:max-w-none mx-auto relative px-safe-landscape">
       <Suspense fallback={<ScreenFallback />}>
         {selected ? (
           <GameDetailScreen

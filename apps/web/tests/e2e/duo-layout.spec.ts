@@ -82,6 +82,28 @@ test('outer display runs shelves to the screen edge; unfolding fills the inner d
   await expect.poll(() => appWidth(page)).toBe(OUTER.width);
 });
 
+test('a side status column (folded Duo) pads the header, not the shelves', async ({ page }) => {
+  // The folded Duo shows its clock / Wi-Fi in a column down the right edge
+  // and reports it as a right safe-area inset, even in portrait.
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', {
+      insets: { top: 0, left: 0, bottom: 0, right: 82 },
+    });
+  } catch {
+    test.skip(true, 'this Chromium cannot emulate safe-area insets');
+  }
+  const right = (selector: string): Promise<number> =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().right);
+  await expect
+    .poll(() => right('button[aria-label="Add game"]'))
+    .toBeLessThanOrEqual(OUTER.width - 82);
+  expect(await shelfRight(page, 'top50-Masterpiece')).toBe(OUTER.width);
+});
+
 test('folding and unfolding keeps the reader in place', async ({ page }) => {
   // Chromium has native CSS scroll anchoring, which would mask a broken
   // useFoldScrollAnchor; iOS Safari doesn't anchor, so turn it off here to

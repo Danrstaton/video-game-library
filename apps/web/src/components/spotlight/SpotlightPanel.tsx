@@ -157,7 +157,7 @@ export function SpotlightPanel(props: SpotlightPanelProps) {
   return (
     <aside
       aria-label="Spotlight"
-      className="sticky top-0 h-[100dvh] w-[38%] max-w-[380px] shrink-0 border-l border-white/5 bg-ink-900/40 flex flex-col"
+      className="sticky top-0 h-[100dvh] w-[38%] max-w-[380px] shrink-0 px-safe border-l border-white/5 bg-ink-900/40 flex flex-col"
     >
       <div className="pt-safe shrink-0">{header}</div>
       <div className="flex-1 overflow-y-auto overscroll-contain no-scrollbar px-4 pb-32">
