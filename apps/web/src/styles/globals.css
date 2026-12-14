@@ -53,11 +53,21 @@ body {
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
 }
-/* Sides: zero in portrait; in landscape this keeps content clear of the
-   camera / rounded corners, now that touchscreens use the full width. */
+/* Side safe areas. Not always zero in portrait: the folded iPhone Duo puts
+   its clock / Wi-Fi in a column down the right edge and reports it as a
+   right inset. Screens pad their top chrome (title, buttons, search) with
+   .px-safe, so the Library's shelves can still run under the empty part of
+   that column; .px-safe-landscape pads the whole app only when sideways,
+   where the camera sits along a side. */
 .px-safe {
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
+}
+@media (orientation: landscape) {
+  .px-safe-landscape {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
 }
 
 /* Subtle grain for editorial feel */

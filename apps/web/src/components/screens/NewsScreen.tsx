@@ -118,7 +118,7 @@ export function NewsScreen({ games, onSelect, tab, onTabChange, onPlayEpisode }:
   return (
     <div
       ref={containerRef}
-      className="screen-enter pt-safe pb-32"
+      className="screen-enter pt-safe px-safe pb-32"
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
