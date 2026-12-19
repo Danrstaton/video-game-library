@@ -5,6 +5,7 @@ import { BackupSheet } from './components/sheets/BackupSheet.js';
 import { EditGameSheet } from './components/sheets/EditGameSheet.js';
 import { ImportConfirmSheet } from './components/sheets/ImportConfirmSheet.js';
 import { UpdateBanner } from './components/common/UpdateBanner.js';
+import { AmbientBackdrop } from './components/common/AmbientBackdrop.js';
 import type { TopTab } from './components/navigation/TitleNav.js';
 import { useFoldScrollAnchor } from './hooks/useFoldScrollAnchor.js';
 import { useGames } from './hooks/useGames.js';
@@ -137,7 +138,8 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-ink-950 text-zinc-100 max-w-md touch:max-w-none mx-auto relative px-safe-landscape">
+    <div className="min-h-screen text-zinc-100 max-w-md touch:max-w-none mx-auto relative px-safe-landscape">
+      <AmbientBackdrop />
       <Suspense fallback={<ScreenFallback />}>
         {selected ? (
           <GameDetailScreen

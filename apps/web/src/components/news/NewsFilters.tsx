@@ -35,7 +35,7 @@ export function NewsFilters({ active, onChange }: NewsFiltersProps) {
               onChange(f.id);
             }}
             className={`shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-all ${
-              on ? 'bg-white text-ink-950' : 'glass-light text-zinc-300'
+              on ? 'glass-pill' : 'glass-light text-zinc-300'
             }`}
           >
             {f.label}
