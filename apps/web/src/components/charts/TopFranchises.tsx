@@ -61,7 +61,7 @@ export function TopFranchises({ rows }: TopFranchisesProps) {
             onClick={() => {
               setSort(v);
             }}
-            className={`flex-1 rounded-full px-2 py-1.5 font-medium tracking-wide transition-all whitespace-nowrap ${sort === v ? 'bg-white text-ink-950' : 'text-zinc-400'}`}
+            className={`flex-1 rounded-full px-2 py-1.5 font-medium tracking-wide transition-all whitespace-nowrap ${sort === v ? 'glass-pill' : 'text-zinc-400'}`}
           >
             {l}
           </button>

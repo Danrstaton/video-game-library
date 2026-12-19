@@ -21,7 +21,7 @@ export function StateSelector({ value, onChange }: StateSelectorProps) {
               onChange(s);
             }}
             className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-medium tracking-wide transition-all ${
-              on ? 'bg-white text-ink-950' : 'glass-light text-zinc-300'
+              on ? 'glass-pill' : 'glass-light text-zinc-300'
             }`}
           >
             {STATE_META[s].label}

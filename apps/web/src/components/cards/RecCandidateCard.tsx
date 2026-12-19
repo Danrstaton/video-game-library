@@ -40,7 +40,7 @@ export function RecCandidateCard({ candidate, onClick }: RecCandidateCardProps) 
         <div className="flex items-center justify-between gap-2">
           {mc != null ? (
             <div
-              className="glass-light rounded-full px-2 py-0.5 text-[10px] font-semibold tabular-nums"
+              className="card-glass-light rounded-full px-2 py-0.5 text-[10px] font-semibold tabular-nums"
               style={{ color: mcColor }}
             >
               {mc}
@@ -50,7 +50,7 @@ export function RecCandidateCard({ candidate, onClick }: RecCandidateCardProps) 
           )}
           <div />
         </div>
-        <div className="glass rounded-xl px-3 py-2.5">
+        <div className="card-glass rounded-xl px-3 py-2.5">
           <div className="serif text-[17px] leading-[1.1] text-white line-clamp-2">
             {candidate.title}
           </div>

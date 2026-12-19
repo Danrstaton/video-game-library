@@ -214,7 +214,7 @@ export function LibraryScreen({
           )}
 
           <div className="px-4 pt-4">
-            <div className="glass-light rounded-2xl flex items-center gap-2 px-3.5 py-2.5">
+            <div className="glass-light rounded-full flex items-center gap-2 px-4 py-2.5 transition-shadow focus-within:ring-1 focus-within:ring-gold/40">
               <Icon name="search" className="w-4 h-4 text-zinc-400" />
               <input
                 value={query}

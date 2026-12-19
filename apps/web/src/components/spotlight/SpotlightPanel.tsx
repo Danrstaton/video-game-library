@@ -157,7 +157,7 @@ export function SpotlightPanel(props: SpotlightPanelProps) {
   return (
     <aside
       aria-label="Spotlight"
-      className="sticky top-0 h-[100dvh] w-[38%] max-w-[380px] shrink-0 px-safe border-l border-white/5 bg-ink-900/40 flex flex-col"
+      className="sticky top-0 h-[100dvh] w-[38%] max-w-[380px] shrink-0 px-safe glass-strong !border-t-0 border-l border-white/10 flex flex-col"
     >
       <div className="pt-safe shrink-0">{header}</div>
       <div className="flex-1 overflow-y-auto overscroll-contain no-scrollbar px-4 pb-32">
@@ -186,7 +186,7 @@ function LivePreview({ form }: { form: GameFormState }) {
   const liveRating: Rating | null = rated && form.rating ? { ...form.rating, total } : null;
 
   return (
-    <div className="sticky top-0 z-10 -mx-4 px-4 pb-2 bg-ink-950/90 backdrop-blur-md border-b border-white/5">
+    <div className="sticky top-0 z-10 -mx-4 px-4 pb-2 bg-ink-950/55 backdrop-blur-xl border-b border-white/10">
       <div className="serif text-[20px] leading-tight text-white truncate">
         {form.title || 'Untitled'}
       </div>
