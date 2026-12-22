@@ -25,12 +25,8 @@ export function RecActionSheet({ candidate, onClose, onSave, onDismiss }: RecAct
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col">
-      <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-        onClick={onClose}
-        role="presentation"
-      />
-      <div className="relative mt-auto bg-ink-950 rounded-t-3xl border-t border-white/10 max-w-md touch:max-w-none wide:max-w-lg mx-auto w-full pb-safe px-safe">
+      <div className="absolute inset-0 bg-black/45" onClick={onClose} role="presentation" />
+      <div className="relative mt-auto glass-strong rounded-t-[28px] max-w-md touch:max-w-none wide:max-w-lg mx-auto w-full pb-safe px-safe">
         <div className="flex justify-center pt-2 pb-1">
           <div className="w-9 h-1 rounded-full bg-white/15" />
         </div>

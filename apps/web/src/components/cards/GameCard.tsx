@@ -25,7 +25,7 @@ export function GameCard({ game, onClick }: GameCardProps) {
   if (isTop50 && tier) {
     leftBadge = (
       <div
-        className="glass-light rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase"
+        className="card-glass-light rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase"
         style={{ color: tier.color }}
       >
         #{game.topListRank}
@@ -33,7 +33,7 @@ export function GameCard({ game, onClick }: GameCardProps) {
     );
   } else if (game.state === 'playing') {
     leftBadge = (
-      <div className="glass-light rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase text-emerald-300">
+      <div className="card-glass-light rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase text-emerald-300">
         Playing
       </div>
     );
@@ -43,7 +43,7 @@ export function GameCard({ game, onClick }: GameCardProps) {
         ? game.notes.replace('Pre-ordered ', 'Pre-ordered • ')
         : game.notes;
     leftBadge = (
-      <div className="glass-light rounded-full px-2 py-0.5 text-[10px] font-medium tracking-wide text-zinc-200">
+      <div className="card-glass-light rounded-full px-2 py-0.5 text-[10px] font-medium tracking-wide text-zinc-200">
         {noteText}
       </div>
     );
@@ -51,7 +51,7 @@ export function GameCard({ game, onClick }: GameCardProps) {
     const hrs = game.timeToBeat ?? game.rawgPlaytime;
     if (hrs) {
       leftBadge = (
-        <div className="glass-light rounded-full px-2 py-0.5 text-[10px] font-medium text-zinc-200">
+        <div className="card-glass-light rounded-full px-2 py-0.5 text-[10px] font-medium text-zinc-200">
           ~{hrs} hrs
         </div>
       );
@@ -96,19 +96,19 @@ export function GameCard({ game, onClick }: GameCardProps) {
           <div className="flex items-center gap-1.5">
             {leftBadge}
             {game.completion?.platinum && (
-              <div className="glass-light rounded-full p-1" title="Platinum">
+              <div className="card-glass-light rounded-full p-1" title="Platinum">
                 <Icon name="trophy" className="w-3 h-3" style={{ color: '#e2b878' }} />
               </div>
             )}
             {game.completion?.replayed && (
-              <div className="glass-light rounded-full p-1" title="Replayed">
+              <div className="card-glass-light rounded-full p-1" title="Replayed">
                 <Icon name="replay" className="w-3 h-3" style={{ color: '#e2b878' }} />
               </div>
             )}
           </div>
           <div />
         </div>
-        <div className="glass rounded-xl px-3 py-2.5">
+        <div className="card-glass rounded-xl px-3 py-2.5">
           <div className="serif text-[17px] leading-[1.1] text-white line-clamp-2">
             {game.title}
           </div>

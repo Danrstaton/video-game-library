@@ -6,7 +6,7 @@ export function TextArea({ className, ...rest }: TextAreaProps) {
   return (
     <textarea
       {...rest}
-      className={`w-full bg-white/5 rounded-xl px-3 py-2 text-[15px] text-white placeholder-zinc-500 outline-none focus:bg-white/8 focus:ring-1 focus:ring-white/20 resize-none ${className ?? ''}`}
+      className={`w-full glass-field rounded-xl px-3 py-2.5 text-[15px] text-white placeholder-zinc-500 outline-none transition-shadow resize-none ${className ?? ''}`}
     />
   );
 }

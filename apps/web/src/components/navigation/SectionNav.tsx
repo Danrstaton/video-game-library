@@ -39,7 +39,7 @@ export function SectionNav({ active, onChange, counts }: SectionNavProps) {
     <div className="px-4 pt-2 pb-3">
       <div
         ref={containerRef}
-        className="glass-light rounded-2xl p-1 flex gap-1 overflow-x-auto no-scrollbar"
+        className="glass-light rounded-full p-1 flex gap-1 overflow-x-auto no-scrollbar"
       >
         {SECTIONS.map((s) => {
           const on = active === s.id;
@@ -51,8 +51,8 @@ export function SectionNav({ active, onChange, counts }: SectionNavProps) {
               onClick={() => {
                 onChange(s.id);
               }}
-              className={`shrink-0 rounded-xl px-3.5 py-2 text-[13px] font-medium transition-all flex items-center gap-1.5 ${
-                on ? 'bg-white text-ink-950' : 'text-zinc-300'
+              className={`shrink-0 rounded-full px-3.5 py-2 text-[13px] font-medium transition-all flex items-center gap-1.5 ${
+                on ? 'glass-pill' : 'text-zinc-300'
               }`}
             >
               {s.label}
